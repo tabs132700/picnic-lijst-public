@@ -1,0 +1,54 @@
+[
+  {
+    "type": "CATEGORY",
+    "id": "21738",
+    "name": "Koffie",
+    "items": [
+      {
+        "type": "SINGLE_ARTICLE",
+        "id": "10511523",
+        "decorators": [],
+        "name": "Douwe Egberts aroma rood filterkoffie",
+        "display_price": 999,
+        "price": 999,
+        "image_id": "aa11bb22cc33dd44ee55ff66aa11bb22cc33dd44ee55ff66aa11bb22cc33dd44",
+        "max_count": 50,
+        "unit_quantity": "500 gram",
+        "unit_quantity_sub": "€19,98/kg",
+        "tags": []
+      },
+      {
+        "type": "SINGLE_ARTICLE",
+        "id": "10209872",
+        "decorators": [{"type": "PRICE", "display_price": 449}],
+        "name": "Picnic snelfilterkoffie",
+        "display_price": 449.0,
+        "image_id": "bb22cc33dd44ee55ff66aa11bb22cc33dd44ee55ff66aa11bb22cc33dd44ee55",
+        "max_count": 99,
+        "unit_quantity": "250 gram"
+      }
+    ]
+  },
+  {
+    "type": "CATEGORY",
+    "id": "21800",
+    "name": "Thee & koffiepads",
+    "items": [
+      {
+        "type": "SINGLE_ARTICLE",
+        "id": "10511523",
+        "name": "Douwe Egberts aroma rood filterkoffie",
+        "display_price": 999,
+        "image_id": "aa11bb22cc33dd44ee55ff66aa11bb22cc33dd44ee55ff66aa11bb22cc33dd44",
+        "unit_quantity": "500 gram"
+      },
+      {
+        "type": "SINGLE_ARTICLE",
+        "id": "10100001",
+        "name": "Senseo classic koffiepads",
+        "display_price": 389,
+        "unit_quantity": "36 stuks"
+      }
+    ]
+  }
+]

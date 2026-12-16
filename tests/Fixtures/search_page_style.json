@@ -1,0 +1,81 @@
+{
+  "id": "search-page-results",
+  "body": {
+    "type": "BLOCK",
+    "child": {
+      "type": "STACK",
+      "children": [
+        {
+          "type": "PML",
+          "id": "search-results-header",
+          "pml": {
+            "component": {
+              "type": "RICH_TEXT",
+              "markdown": "#(#333333)Resultaten voor koffie#(#333333)"
+            }
+          }
+        },
+        {
+          "type": "SELLING_UNIT_TILE",
+          "id": "selling-unit-s1016222-tile",
+          "sellingUnit": {
+            "id": "s1016222",
+            "decorators": [],
+            "display_price": 799,
+            "image_id": "cc33dd44ee55ff66aa11bb22cc33dd44ee55ff66aa11bb22cc33dd44ee55ff66",
+            "max_count": 99,
+            "name": "Picnic aromatico filterkoffie",
+            "price_ranges": null,
+            "unit_quantity": "500 gram"
+          },
+          "sellingUnitImageConfiguration": {
+            "derivativeType": "padded",
+            "extension": "webp",
+            "id": "dd44ee55ff66aa11bb22cc33dd44ee55ff66aa11bb22cc33dd44ee55ff66aa11"
+          }
+        },
+        {
+          "type": "BLOCK",
+          "id": "search-results-section-2",
+          "child": {
+            "type": "STACK",
+            "children": [
+              {
+                "type": "SELLING_UNIT_TILE",
+                "sellingUnit": {
+                  "id": "s1140995",
+                  "decorators": [{"type": "UNIT_QUANTITY", "unit_quantity_text": "500 g"}],
+                  "display_price": 565,
+                  "image_id": "ee55ff66aa11bb22cc33dd44ee55ff66aa11bb22cc33dd44ee55ff66aa11bb22",
+                  "max_count": 99,
+                  "name": "#(#333333)Picnic Caffè Luca classic#(#333333)",
+                  "price_ranges": null,
+                  "unit_quantity": "500 gram"
+                },
+                "analytics": {"contexts": [{"data": {"selling_unit_id": "s1140995"}}]}
+              },
+              {
+                "type": "SELLING_UNIT_TILE",
+                "sellingUnit": {
+                  "id": "s1016222",
+                  "display_price": 799,
+                  "name": "Picnic aromatico filterkoffie",
+                  "unit_quantity": "500 gram"
+                }
+              },
+              {
+                "type": "SELLING_UNIT_TILE",
+                "sellingUnit": {
+                  "id": "s1099999",
+                  "name": "Actiepakket koffie (alleen prijsbereik)",
+                  "display_price": null,
+                  "price_ranges": [{"min": 1000, "max": 1500}]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

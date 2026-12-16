@@ -1,0 +1,29 @@
+{
+  "body": {
+    "child": {
+      "child": {
+        "children": [
+          {
+            "type": "PML",
+            "id": "product-details-page-root-main-container",
+            "pml": {
+              "component": {
+                "type": "STACK",
+                "children": [
+                  {"type": "CONTAINER", "child": {"markdown": "#(#333333)Aromatico filterkoffie#(#333333)", "textType": "HEADER1", "type": "RICH_TEXT"}},
+                  {"markdown": "Picnic", "type": "RICH_TEXT"},
+                  {"type": "STACK", "children": [
+                    {"markdown": "#(#333333)500 gram#(#333333)", "type": "RICH_TEXT"},
+                    {"markdown": "€15.98/kg", "type": "RICH_TEXT"}
+                  ]},
+                  {"type": "STACK", "children": [{"price": 799.0, "type": "PRICE"}]}
+                ]
+              }
+            }
+          },
+          {"type": "image_gallery", "image_id": "ff66aa11bb22cc33dd44ee55ff66aa11bb22cc33dd44ee55ff66aa11bb22cc33"}
+        ]
+      }
+    }
+  }
+}
