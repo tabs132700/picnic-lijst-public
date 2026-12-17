@@ -60,6 +60,27 @@ class PicnicResponseParserTest extends TestCase
         $this->assertSame(565, $products[1]->priceCents);
     }
 
+    public function test_it_reads_deals_from_the_tile_around_a_product(): void
+    {
+        $tile = fn (string $id, int $price, array $deal) => [
+            'analytics' => ['contexts' => [['data' => $deal]]],
+            'content' => ['sellingUnit' => ['id' => $id, 'name' => "Product {$id}", 'display_price' => $price] + ($id === 's1' ? ['max_count' => 50] : [])],
+        ];
+
+        $products = $this->parser->parseSearch(['children' => [
+            $tile('s1', 501, ['promotion_label' => '25% korting', 'strikethrough_price' => 669, 'show_strikethrough_price' => true]),
+            $tile('s2', 489, ['promotion_label' => '3 voor €9.95', 'strikethrough_price' => 499, 'show_strikethrough_price' => false]),
+            $tile('s3', 100, ['template_id' => 'x']),
+            $tile('s4', 809, ['promotion_label' => 'Family', 'strikethrough_price' => 899, 'show_strikethrough_price' => true]),
+        ]]);
+
+        $this->assertSame(['25% korting', 669], [$products[0]->promotion, $products[0]->originalPriceCents]);
+        $this->assertSame(['3 voor €9.95', null], [$products[1]->promotion, $products[1]->originalPriceCents]);
+        $this->assertNull($products[2]->promotion);
+        $this->assertSame([50, null], [$products[0]->maxCount, $products[1]->maxCount]);
+        $this->assertSame(['Family: € 8,09', 899, null], [$products[3]->promotion, $products[3]->priceCents, $products[3]->originalPriceCents]);
+    }
+
     public function test_it_limits_results(): void
     {
         $items = [];

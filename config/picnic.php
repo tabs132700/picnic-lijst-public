@@ -40,7 +40,10 @@ return [
 
     // Seconds.
     'token_ttl' => 60 * 60 * 24 * 7,
-    'search_cache_ttl' => 600,
+    // The browser keeps a search for 10 more minutes, so prices are at most an hour old.
+    'search_cache_ttl' => 60 * 50,
+    'deals_cache_ttl' => 60 * 60,
+    'browse_cache_ttl' => 60 * 60 * 6, // categories and recipe lists rarely change
     'search_max_results' => 30,
 
 ];

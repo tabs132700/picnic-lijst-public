@@ -55,7 +55,7 @@ class PicnicSearchEndpointTest extends TestCase
 
         $this->getJson('/picnic/search?q=koffie')
             ->assertStatus(502)
-            ->assertJsonPath('message', 'Picnic vraagt om tweestapsverificatie (2FA) voor dit account. Dat wordt nog niet ondersteund.');
+            ->assertJsonPath('message', 'De app is niet ingelogd bij Picnic. Log opnieuw in op de pagina Account.');
     }
 
     public function test_search_input_is_validated(): void
@@ -88,18 +88,35 @@ class PicnicSearchEndpointTest extends TestCase
             ->assertJsonPath('message', 'Even rustig aan: te veel zoekopdrachten. Probeer het over een minuutje opnieuw.');
     }
 
+    public function test_loading_product_images_does_not_use_up_the_search_limit(): void
+    {
+        Storage::fake('local');
+        Http::fake([
+            '*/user/login' => Http::response([], 200, ['x-picnic-auth' => 'token-1']),
+            '*/pages/search-page-results*' => Http::response(['body' => []]),
+            '*/static/images/*' => Http::response('PNGDATA', 200, ['Content-Type' => 'image/png']),
+        ]);
+
+        // Four searches with 30 photos each.
+        for ($i = 0; $i < 120; $i++) {
+            $this->get("/picnic/images/abc{$i}")->assertOk();
+        }
+
+        $this->getJson('/picnic/search?q=koffie')->assertOk();
+    }
+
     public function test_images_are_proxied_and_stored(): void
     {
         Storage::fake('local');
         $id = 'cc33dd44ee55ff66aa11bb22cc33dd44ee55ff66aa11bb22cc33dd44ee55ff66';
         Http::fake([
-            "storefront-prod.nl.picnicinternational.com/static/images/{$id}/tile-medium.webp" => Http::response('WEBPDATA', 200, ['Content-Type' => 'image/webp']),
+            "storefront-prod.nl.picnicinternational.com/static/images/{$id}/medium.png" => Http::response('PNGDATA', 200, ['Content-Type' => 'image/png']),
         ]);
 
-        $this->get("/picnic/images/{$id}")->assertOk()->assertHeader('Content-Type', 'image/webp');
+        $this->get("/picnic/images/{$id}")->assertOk()->assertHeader('Content-Type', 'image/png');
         $this->get("/picnic/images/{$id}")->assertOk();
 
-        $this->assertSame('WEBPDATA', Storage::disk('local')->get("picnic-images/{$id}-tile-medium.webp"));
+        $this->assertSame('PNGDATA', Storage::disk('local')->get("picnic-images/{$id}-medium.png"));
         Http::assertSentCount(1);
         Http::assertSent(fn (Request $r) => ! $r->hasHeader('x-picnic-auth'));
 

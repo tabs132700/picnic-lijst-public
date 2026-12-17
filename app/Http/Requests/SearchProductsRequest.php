@@ -28,10 +28,10 @@ class SearchProductsRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'q.required' => 'Vul een zoekterm in.',
-            'q.string' => 'Vul een geldige zoekterm in.',
-            'q.min' => 'Typ minstens 2 tekens om te zoeken.',
-            'q.max' => 'De zoekterm mag maximaal 100 tekens zijn.',
+            'q.required' => __('Vul een zoekterm in.'),
+            'q.string' => __('Vul een geldige zoekterm in.'),
+            'q.min' => __('Typ minstens 2 tekens om te zoeken.'),
+            'q.max' => __('De zoekterm mag maximaal 100 tekens zijn.'),
         ];
     }
 }

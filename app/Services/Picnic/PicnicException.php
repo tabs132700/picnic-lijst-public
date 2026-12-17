@@ -12,7 +12,7 @@ class PicnicException extends RuntimeException
 {
     public function userMessage(): string
     {
-        return 'Picnic is nu niet bereikbaar, probeer het later opnieuw.';
+        return __('Picnic is nu niet bereikbaar, probeer het later opnieuw.');
     }
 
     public function httpStatus(): int

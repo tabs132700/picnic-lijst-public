@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\ShoppingList;
 use App\Models\ShoppingListItem;
+use App\Services\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -44,6 +45,7 @@ class ShoppingListApiTest extends TestCase
 
     public function test_page_renders(): void
     {
+        app(Settings::class)->set('setup_done', '1');
         $this->get('/')->assertOk()->assertSee('Lijst bewaren')->assertSee('Bestellijst');
     }
 
@@ -95,7 +97,7 @@ class ShoppingListApiTest extends TestCase
             ->assertJsonPath('list.items.0.picnic_product_id', 's1016222')
             ->assertJsonPath('list.items.0.quantity', 1)
             ->assertJsonPath('list.items.0.price_cents', 799)
-            ->assertJsonPath('list.items.0.image_url', 'https://storefront-prod.nl.picnicinternational.com/static/images/'.self::IMAGE_ID.'/tile-medium.webp')
+            ->assertJsonPath('list.items.0.image_url', 'https://storefront-prod.nl.picnicinternational.com/static/images/'.self::IMAGE_ID.'/medium.png')
             ->assertJsonPath('list.items.0.image_src', route('picnic.image', self::IMAGE_ID));
 
         // Same product again: quantity goes up, price snapshot is kept.
@@ -109,13 +111,13 @@ class ShoppingListApiTest extends TestCase
         $this->assertDatabaseCount('shopping_list_items', 1);
     }
 
-    public function test_increment_is_capped_at_99(): void
+    public function test_increment_is_capped_at_the_maximum(): void
     {
         $list = ShoppingList::create(['name' => 'Test']);
-        $this->postJson("/lists/{$list->id}/items", $this->product(['quantity' => 98]))->assertCreated();
+        $this->postJson("/lists/{$list->id}/items", $this->product(['quantity' => 998]))->assertCreated();
         $this->postJson("/lists/{$list->id}/items", $this->product(['quantity' => 5]))
             ->assertOk()
-            ->assertJsonPath('list.items.0.quantity', 99);
+            ->assertJsonPath('list.items.0.quantity', 999);
     }
 
     public function test_item_input_is_validated(): void
@@ -163,7 +165,7 @@ class ShoppingListApiTest extends TestCase
 
         $this->patchJson("/lists/{$list->id}/items/{$coffee->id}", ['quantity' => 0])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['quantity' => 'Het aantal moet tussen 1 en 99 liggen.']);
+            ->assertJsonValidationErrors(['quantity' => 'Het aantal moet tussen 1 en 999 liggen.']);
 
         $this->deleteJson("/lists/{$list->id}/items/{$luca->id}")
             ->assertOk()

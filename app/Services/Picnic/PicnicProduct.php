@@ -17,6 +17,10 @@ final readonly class PicnicProduct implements Arrayable, JsonSerializable
         public ?string $unitQuantity = null,
         public ?string $imageUrl = null,
         public ?string $imageId = null,
+        public ?string $promotion = null,
+        public ?int $originalPriceCents = null,
+        /** The most Picnic puts in one order. */
+        public ?int $maxCount = null,
     ) {}
 
     /**
@@ -31,6 +35,9 @@ final readonly class PicnicProduct implements Arrayable, JsonSerializable
             unitQuantity: $data['unit_quantity'] ?? null,
             imageUrl: $data['image_url'] ?? null,
             imageId: $data['image_id'] ?? null,
+            promotion: $data['promotion'] ?? null,
+            originalPriceCents: $data['original_price_cents'] ?? null,
+            maxCount: $data['max_count'] ?? null,
         );
     }
 
@@ -46,6 +53,9 @@ final readonly class PicnicProduct implements Arrayable, JsonSerializable
             'unit_quantity' => $this->unitQuantity,
             'image_url' => $this->imageUrl,
             'image_id' => $this->imageId,
+            'promotion' => $this->promotion,
+            'original_price_cents' => $this->originalPriceCents,
+            'max_count' => $this->maxCount,
         ];
     }
 

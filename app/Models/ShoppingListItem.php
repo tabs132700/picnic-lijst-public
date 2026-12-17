@@ -14,6 +14,7 @@ class ShoppingListItem extends Model
         'unit_quantity',
         'image_url',
         'quantity',
+        'added_by',
     ];
 
     protected $touches = ['shoppingList'];
@@ -23,6 +24,7 @@ class ShoppingListItem extends Model
         return [
             'price_cents' => 'integer',
             'quantity' => 'integer',
+            'in_cart' => 'integer',
         ];
     }
 
@@ -63,6 +65,8 @@ class ShoppingListItem extends Model
             'image_src' => $imageId ? route('picnic.image', $imageId) : null,
             'quantity' => $this->quantity,
             'line_total_cents' => $this->lineTotalCents(),
+            'added_by' => $this->added_by,
+            'in_cart' => $this->in_cart ?? 0,
         ];
     }
 }

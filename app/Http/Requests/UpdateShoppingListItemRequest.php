@@ -14,14 +14,14 @@ class UpdateShoppingListItemRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'quantity' => ['required', 'integer', 'min:1', 'max:99'],
+            'quantity' => ['required', 'integer', 'min:1', 'max:999'],
         ];
     }
 
     public function messages(): array
     {
         return [
-            'quantity.*' => 'Het aantal moet tussen 1 en 99 liggen.',
+            'quantity.*' => __('Het aantal moet tussen 1 en 999 liggen.'),
         ];
     }
 }

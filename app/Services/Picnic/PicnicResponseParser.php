@@ -31,9 +31,10 @@ class PicnicResponseParser
     public function parseSearch(mixed $json, int $limit = 30): array
     {
         $products = [];
+        $promotions = $this->promotions($json);
 
         foreach ($this->walk($json) as $node) {
-            $product = $this->productFromNode($node);
+            $product = $this->productFromNode($node, promotions: $promotions);
 
             if ($product === null || isset($products[$product->id])) {
                 continue;
@@ -105,6 +106,192 @@ class PicnicResponseParser
     }
 
     /**
+     * Everything the product page says about the product itself. Only its own
+     * containers are read: the page also shows other products and recipes.
+     *
+     * @return array{images: list<string>, highlights: list<string>, description: ?string, contains: list<string>, may_contain: list<string>, ingredients: ?string, nutrition_basis: ?string, nutrition: list<array{label: string, value: string}>, sections: list<array{title: string, text: string}>}
+     */
+    public function parseDetails(mixed $json): array
+    {
+        $details = [
+            'images' => [], 'highlights' => [], 'description' => null, 'contains' => [], 'may_contain' => [],
+            'ingredients' => null, 'nutrition_basis' => null, 'nutrition' => [], 'sections' => [],
+        ];
+
+        foreach ($this->walk($json) as $node) {
+            $id = $node['id'] ?? null;
+
+            if (! is_string($id)) {
+                continue;
+            }
+
+            if (preg_match('/^main-image_\d+$/', $id)) {
+                foreach ($this->walk($node) as $child) {
+                    if ($image = $this->imageId($child['image_id'] ?? null)) {
+                        $details['images'][$image] = $image;
+                        break;
+                    }
+                }
+            } elseif ($id === 'product-page-highlights') {
+                // "Meer __Prijskampioenen__ >" is a link in Picnic's app, not a product property.
+                $details['highlights'] = array_values(array_filter($this->texts($node), fn (string $t) => ! str_ends_with($t, '>')));
+            } elseif ($id === 'product-page-description') {
+                $details['description'] = implode("\n", $this->texts($node)) ?: null;
+            } elseif ($id === 'product-page-allergies') {
+                $key = null;
+                foreach ($this->texts($node) as $text) {
+                    $heading = mb_strtolower(rtrim($text, ': '));
+                    if ($heading === 'bevat' || $heading === 'bevat mogelijk') {
+                        $key = $heading === 'bevat' ? 'contains' : 'may_contain';
+                    } elseif ($key !== null) {
+                        array_push($details[$key], ...array_values(array_filter(array_map('trim', explode(',', $text)))));
+                    }
+                }
+            } elseif ($id === 'accordion-list') {
+                foreach ((array) ($node['pml']['component']['items'] ?? []) as $item) {
+                    $this->addSection($details, implode(' ', $this->texts($item['header'] ?? [])), $item['body'] ?? []);
+                }
+            }
+        }
+
+        $details['images'] = array_values($details['images']);
+
+        return $details;
+    }
+
+    /**
+     * @param  array<string, mixed>  $details
+     */
+    private function addSection(array &$details, string $title, mixed $body): void
+    {
+        $key = mb_strtolower($title);
+
+        if ($key === 'ingrediënten') {
+            $text = preg_replace('/^ingrediënten:\s*/iu', '', implode("\n", $this->texts($body)));
+            $details['ingredients'] = $text !== '' ? $text : null;
+        } elseif ($key === 'voedingswaarde') {
+            foreach ($this->walk($body) as $row) {
+                $cells = [];
+                foreach (is_array($row['children'] ?? null) ? $row['children'] : [] as $cell) {
+                    if (is_string($cell['markdown'] ?? null)) {
+                        $cells[] = $this->plainText($cell['markdown']);
+                    }
+                }
+
+                $last = array_key_last($details['nutrition']);
+
+                if (count($cells) === 1 && $last === null) {
+                    $details['nutrition_basis'] ??= $cells[0];
+                } elseif (count($cells) >= 2 && mb_strtolower($cells[0]) === 'kcal' && $last !== null) {
+                    // Picnic splits energy over two rows: "1.470 kJ /" and "351 kcal".
+                    $details['nutrition'][$last]['value'] = rtrim($details['nutrition'][$last]['value'], ' /').' / '.$cells[1];
+                } elseif (count($cells) >= 2) {
+                    $details['nutrition'][] = ['label' => $cells[0], 'value' => $cells[1]];
+                }
+            }
+        } elseif ($key === 'extra informatie') {
+            foreach ($this->texts($body) as $text) {
+                [$heading, $rest] = array_pad(explode("\n", $text, 2), 2, '');
+                $details['sections'][] = trim($rest) === ''
+                    ? ['title' => $title, 'text' => $heading]
+                    : ['title' => $heading, 'text' => trim($rest)];
+            }
+        } elseif ($title !== '' && ($text = implode("\n", $this->texts($body))) !== '') {
+            $details['sections'][] = ['title' => $title, 'text' => $text];
+        }
+    }
+
+    /**
+     * All non-empty texts below a node, without Picnic's markup.
+     *
+     * @return list<string>
+     */
+    public function texts(mixed $node): array
+    {
+        $texts = [];
+
+        foreach ($this->walk($node) as $child) {
+            if (is_string($child['markdown'] ?? null) && ($text = $this->plainText($child['markdown'])) !== '') {
+                $texts[] = $text;
+            }
+        }
+
+        return $texts;
+    }
+
+    public function plainText(string $text): string
+    {
+        return trim(str_replace('**', '', $this->cleanText($text)));
+    }
+
+    /**
+     * Product quantities in a cart response, keyed by product id.
+     *
+     * @return array<string, int>
+     */
+    public function parseCartQuantities(mixed $json): array
+    {
+        $quantities = [];
+
+        foreach ($this->walk($json) as $node) {
+            if (($node['type'] ?? null) !== 'ORDER_ARTICLE' || ! is_string($node['id'] ?? null)) {
+                continue;
+            }
+
+            foreach ((array) ($node['decorators'] ?? []) as $decorator) {
+                if (($decorator['type'] ?? null) === 'QUANTITY' && is_int($decorator['quantity'] ?? null)) {
+                    $quantities[$node['id']] = ($quantities[$node['id']] ?? 0) + $decorator['quantity'];
+                }
+            }
+        }
+
+        return $quantities;
+    }
+
+    /**
+     * Deals are not part of the product node: they sit in the analytics of the
+     * tile around it. display_price already includes a price discount.
+     *
+     * @return array<string, array{label: string, original: int|null}>
+     */
+    private function promotions(mixed $json): array
+    {
+        $promotions = [];
+
+        foreach ($this->walk($json) as $tile) {
+            $contexts = $tile['analytics']['contexts'] ?? null;
+
+            foreach (is_array($contexts) ? $contexts : [] as $context) {
+                $data = $context['data'] ?? null;
+                $label = $data['promotion_label'] ?? null;
+
+                if (! is_string($label) || trim($label) === '') {
+                    continue;
+                }
+
+                $ids = [];
+                foreach ($this->walk($tile) as $node) {
+                    if (is_string($node['sellingUnit']['id'] ?? null)) {
+                        $ids[$node['sellingUnit']['id']] = true;
+                    }
+                }
+
+                // Only trust a label that clearly belongs to one product.
+                if (count($ids) === 1) {
+                    $promotions[array_key_first($ids)] = [
+                        'label' => $this->cleanText($label),
+                        'original' => ($data['show_strikethrough_price'] ?? false) === true
+                            ? $this->cents($data['strikethrough_price'] ?? null)
+                            : null,
+                    ];
+                }
+            }
+        }
+
+        return $promotions;
+    }
+
+    /**
      * Depth-first walk yielding every associative array (JSON object) in the tree,
      * including objects nested inside lists.
      *
@@ -129,8 +316,9 @@ class PicnicResponseParser
 
     /**
      * @param  array<string, mixed>  $node
+     * @param  array<string, array{label: string, original: int|null}>  $promotions
      */
-    private function productFromNode(array $node, string $fallbackPriceKey = 'display_price'): ?PicnicProduct
+    private function productFromNode(array $node, string $fallbackPriceKey = 'display_price', array $promotions = []): ?PicnicProduct
     {
         $id = $node['id'] ?? null;
         $name = $node['name'] ?? null;
@@ -148,6 +336,14 @@ class PicnicResponseParser
 
         $imageId = $this->imageId($node['image_id'] ?? null);
         $unit = $node['unit_quantity'] ?? null;
+        $promotion = $promotions[$id] ?? null;
+        $original = $promotion['original'] ?? null;
+
+        // The "Family" price is only for paying members: count the normal price.
+        if (($promotion['label'] ?? null) === 'Family' && $original > $price) {
+            $promotion['label'] = 'Family: € '.number_format($price / 100, 2, ',', '.');
+            $price = $original;
+        }
 
         return new PicnicProduct(
             id: (string) $id,
@@ -156,6 +352,9 @@ class PicnicResponseParser
             unitQuantity: is_string($unit) && trim($unit) !== '' ? $this->cleanText($unit) : null,
             imageUrl: $imageId ? ($this->imageUrl)($imageId) : null,
             imageId: $imageId,
+            promotion: $promotion['label'] ?? null,
+            originalPriceCents: $original > $price ? $original : null,
+            maxCount: is_int($node['max_count'] ?? null) ? $node['max_count'] : null,
         );
     }
 
@@ -178,6 +377,7 @@ class PicnicResponseParser
 
     private function cleanText(string $text): string
     {
-        return trim(preg_replace(self::COLOUR_CODE, '', $text) ?? $text);
+        // Including the non-breaking spaces Picnic puts around names.
+        return preg_replace('/^[\s\x{A0}]+|[\s\x{A0}]+$/u', '', preg_replace(self::COLOUR_CODE, '', $text) ?? $text) ?? $text;
     }
 }

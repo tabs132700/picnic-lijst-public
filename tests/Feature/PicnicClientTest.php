@@ -176,7 +176,7 @@ class PicnicClientTest extends TestCase
         } catch (PicnicAuthException $e) {
             $this->assertSame(PicnicAuthException::REASON_TWO_FACTOR_REQUIRED, $e->reason);
             $this->assertStringContainsString('2FA', $e->getMessage());
-            $this->assertStringContainsString('tweestapsverificatie', $e->userMessage());
+            $this->assertStringContainsString('niet ingelogd bij Picnic', $e->userMessage());
         }
 
         $this->assertNull(Cache::get(PicnicClient::TOKEN_CACHE_KEY));
@@ -264,7 +264,7 @@ class PicnicClientTest extends TestCase
         $this->assertSame('Aromatico filterkoffie', $product?->name);
         $this->assertSame(799, $product?->priceCents);
         $this->assertSame(
-            'https://storefront-prod.nl.picnicinternational.com/static/images/ff66aa11bb22cc33dd44ee55ff66aa11bb22cc33dd44ee55ff66aa11bb22cc33/tile-medium.webp',
+            'https://storefront-prod.nl.picnicinternational.com/static/images/ff66aa11bb22cc33dd44ee55ff66aa11bb22cc33dd44ee55ff66aa11bb22cc33/medium.png',
             $product?->imageUrl,
         );
         Http::assertSent(fn (Request $r) => $r->url() === self::BASE.'/pages/product-details-page-root?id=s1016222&show_category_action=true');

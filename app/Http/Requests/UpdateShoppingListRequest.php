@@ -28,9 +28,9 @@ class UpdateShoppingListRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'name.required' => 'Geef de lijst een naam.',
-            'name.string' => 'Geef de lijst een geldige naam.',
-            'name.max' => 'De naam mag maximaal 100 tekens zijn.',
+            'name.required' => __('Geef de lijst een naam.'),
+            'name.string' => __('Geef de lijst een geldige naam.'),
+            'name.max' => __('De naam mag maximaal 100 tekens zijn.'),
         ];
     }
 }
